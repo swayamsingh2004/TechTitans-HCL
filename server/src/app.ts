@@ -8,7 +8,7 @@ import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import multer from "multer";
-import type { ExtractFields, ExtractionResult, Slot } from "./contracts.js";
+import type { DocumentKind, DocumentToText, ExtractFields, ExtractionResult, Slot } from "./contracts.js";
 import type { Db } from "./db.js";
 import { cors, errorHandler, requireReviewer } from "./middleware.js";
 import * as repo from "./repository.js";
@@ -18,8 +18,8 @@ import { createApplicationSchema, firstError, idSchema, reviewDecisionSchema, sl
 
 export interface AppDeps {
   db: Db;
-  /** PDF bytes -> plain text (Tanishk's pdf-parse wrapper). */
-  pdfToText: (pdf: Buffer) => Promise<string>;
+  /** Uploaded file -> plain text: PDF text layer, or OCR for images and scans (Tanishk's module). */
+  documentToText: DocumentToText;
   /** Text -> fields (Tanishk's AI module). Must never throw, but we guard anyway. */
   extractFields: ExtractFields;
   /** The clock, injected so tests can fix "today". */
@@ -31,7 +31,17 @@ export interface AppDeps {
 }
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // decision 22
-const PDF_MAGIC = Buffer.from("%PDF-"); // every real PDF starts with these bytes
+
+/**
+ * Detects the real file type from its first bytes ("magic numbers"), never from the
+ * file name or the browser's claimed type, which are easy to fake (NT-05).
+ */
+export function detectKind(file: Buffer): DocumentKind | null {
+  if (file.subarray(0, 5).equals(Buffer.from("%PDF-"))) return "pdf";
+  if (file.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (file.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpeg";
+  return null;
+}
 
 export function createApp(deps: AppDeps) {
   const { db } = deps;
@@ -62,7 +72,7 @@ export function createApp(deps: AppDeps) {
     res.status(201).json(repo.getApplicationView(db, id));
   });
 
-  // 2. Upload one PDF for a slot: extract text -> AI fields -> rules -> save -> respond.
+  // 2. Upload one document (PDF, PNG or JPEG) for a slot: text (or OCR) -> AI fields -> rules -> save -> respond.
   app.post("/applications/:id/documents", uploadLimiter, upload.single("file"), async (req, res) => {
     const id = idSchema.safeParse(req.params.id);
     if (!id.success) {
@@ -79,8 +89,9 @@ export function createApp(deps: AppDeps) {
       return;
     }
     // Check the real file content, not the name or the browser's claimed type (NT-05).
-    if (!req.file.buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) {
-      res.status(400).json({ error: "Only PDF files are accepted" });
+    const kind = detectKind(req.file.buffer);
+    if (!kind) {
+      res.status(400).json({ error: "Only PDF, PNG or JPEG files are accepted" });
       return;
     }
     const application = repo.getApplicationRow(db, id.data);
@@ -93,7 +104,7 @@ export function createApp(deps: AppDeps) {
       return;
     }
 
-    const extraction = await extract(deps, req.file.buffer, slot.data);
+    const extraction = await extract(deps, req.file.buffer, kind, slot.data);
     const now = deps.now();
     const submissionDate = now.toISOString().slice(0, 10); // ASSUMED: "today" in UTC
     const form = { fullName: application.full_name, address: application.address };
@@ -175,17 +186,17 @@ export function createApp(deps: AppDeps) {
 }
 
 /**
- * PDF -> text -> fields. Never throws: any failure becomes an ExtractionResult
+ * File -> text (or OCR) -> fields. Never throws: any failure becomes an ExtractionResult
  * with ok: false, which the rules turn into NEEDS_REVIEW (NT-07, NT-08).
  */
-async function extract(deps: AppDeps, pdf: Buffer, slot: Slot): Promise<ExtractionResult> {
+async function extract(deps: AppDeps, file: Buffer, kind: DocumentKind, slot: Slot): Promise<ExtractionResult> {
   let text: string;
   try {
-    text = await deps.pdfToText(pdf);
+    text = await deps.documentToText(file, kind);
   } catch {
-    return { ok: false, reason: "NO_TEXT" }; // corrupt or unreadable PDF
+    return { ok: false, reason: "NO_TEXT" }; // corrupt or unreadable file
   }
-  if (text.trim() === "") return { ok: false, reason: "NO_TEXT" }; // e.g. a scanned image
+  if (text.trim() === "") return { ok: false, reason: "NO_TEXT" }; // nothing readable, even after OCR
   try {
     return await deps.extractFields(text, slot);
   } catch {
