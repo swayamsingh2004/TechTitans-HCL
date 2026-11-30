@@ -30,7 +30,7 @@ export const API_MODE: 'live' | 'mock' = import.meta.env.VITE_API_MODE === 'live
 const API_BASE = '/api'
 
 /** Simulated login (decision 23): the API checks this header; the reviewer endpoints need "reviewer". */
-type Role = 'customer' | 'reviewer'
+export type Role = 'customer' | 'reviewer'
 
 async function request<T>(path: string, role: Role, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
