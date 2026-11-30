@@ -4,13 +4,13 @@
  * Prints a markdown table for docs/03-testing.md.
  *
  * Run from server/:
- *   live (real Grok, key in ../.env):  npx tsx --env-file=../.env src/ai/evaluate.ts
+ *   live (real Groq, key in ../.env):  npx tsx --env-file=../.env src/ai/evaluate.ts
  *   mock (simulated, no network):      npx tsx src/ai/evaluate.ts
  */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import type { ExtractedFields, ExtractionResult, Slot } from "../contracts.js";
-import { extractFields, XAI_MODEL } from "./extract.js";
+import { extractFields, LLM_MODEL } from "./extract.js";
 import { pdfToText } from "./pdfText.js";
 
 const FIELDS: (keyof ExtractedFields)[] = ["documentType", "fullName", "address", "issueDate", "expiryDate"];
@@ -42,7 +42,7 @@ interface Sample {
 async function main() {
   const samplesDir = new URL("../../../samples/", import.meta.url);
   const { samples } = JSON.parse(readFileSync(new URL("expected.json", samplesDir), "utf8")) as { samples: Sample[] };
-  const mode = process.env.LLM_MODE === "live" ? `live (${XAI_MODEL})` : "mock (SIMULATED)";
+  const mode = process.env.LLM_MODE === "live" ? `live (Groq ${LLM_MODEL})` : "mock (SIMULATED)";
 
   const rows: string[] = [];
   let correctFields = 0;
