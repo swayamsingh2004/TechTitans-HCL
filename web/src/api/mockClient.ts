@@ -136,10 +136,10 @@ export function createMockClient(): ApiClient {
       await delay()
       const app = find(applicationId)
       if (file.type !== 'application/pdf') throw new ApiRequestError(400, 'Only PDF files are accepted.')
-      const doc = fakeDocument(nextDocumentId++, slot, file.name, app)
-      app.documents[slot] = doc // latest per slot, like the real API
+      if (app.status === 'APPROVED') throw new ApiRequestError(409, 'Application is already approved.')
+      app.documents[slot] = fakeDocument(nextDocumentId++, slot, file.name, app) // latest per slot, like the real API
       app.status = mockStatus(app.documents)
-      return copy(doc)
+      return copy(app) // the real API returns the whole application
     },
 
     async getApplication(applicationId) {

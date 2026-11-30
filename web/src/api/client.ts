@@ -4,7 +4,6 @@ import type {
   ApiError,
   ApplicationView,
   CreateApplicationRequest,
-  DocumentView,
   ReviewDecisionRequest,
   ReviewQueueResponse,
   Slot,
@@ -13,7 +12,8 @@ import type {
 /** Everything the UI can ask the API to do. Both the real and the mock client implement this. */
 export interface ApiClient {
   createApplication(body: CreateApplicationRequest): Promise<ApplicationView>
-  uploadDocument(applicationId: number, slot: Slot, file: File): Promise<DocumentView>
+  /** Returns the whole application (new status + latest document per slot), as the API does. */
+  uploadDocument(applicationId: number, slot: Slot, file: File): Promise<ApplicationView>
   getApplication(applicationId: number): Promise<ApplicationView>
   getReviewQueue(): Promise<ReviewQueueResponse>
   submitReview(applicationId: number, body: ReviewDecisionRequest): Promise<ApplicationView>
@@ -71,6 +71,7 @@ const httpClient: ApiClient = {
 
   uploadDocument: (applicationId, slot, file) => {
     // multipart/form-data; the browser sets the Content-Type boundary itself, so we must not set it.
+    // "slot" is appended before "file" so the server's multer has read it by the time the file arrives.
     const form = new FormData()
     form.append('slot', slot)
     form.append('file', file)
