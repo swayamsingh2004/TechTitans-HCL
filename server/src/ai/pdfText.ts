@@ -28,3 +28,12 @@ export async function extractPdfText(pdf: Uint8Array): Promise<PdfTextResult> {
     await parser?.destroy().catch(() => undefined);
   }
 }
+
+/**
+ * Same as extractPdfText, in the shape the API's AppDeps.pdfToText expects:
+ * the text, or "" when there is none (the API turns "" into NO_TEXT). Never throws.
+ */
+export async function pdfToText(pdf: Uint8Array): Promise<string> {
+  const result = await extractPdfText(pdf);
+  return result.ok ? result.text : "";
+}

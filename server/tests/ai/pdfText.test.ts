@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { extractPdfText } from "../../src/ai/pdfText.js";
+import { extractPdfText, pdfToText } from "../../src/ai/pdfText.js";
 
 const sample = (name: string) => readFileSync(new URL(`../../../samples/${name}`, import.meta.url));
 
@@ -25,5 +25,16 @@ describe("extractPdfText", () => {
 
   it("returns NO_TEXT for a zero-byte file", async () => {
     expect(await extractPdfText(new Uint8Array(0))).toEqual({ ok: false, reason: "NO_TEXT" });
+  });
+});
+
+describe("pdfToText (adapter for the API's AppDeps.pdfToText)", () => {
+  it("returns the text of a readable PDF", async () => {
+    expect(await pdfToText(sample("01-valid-id.pdf"))).toContain("Full name: Priya Sharma");
+  });
+
+  it("returns an empty string (never throws) for blank or corrupt PDFs", async () => {
+    expect(await pdfToText(sample("11-no-text.pdf"))).toBe("");
+    expect(await pdfToText(new TextEncoder().encode("%PDF-1.4 broken"))).toBe("");
   });
 });
