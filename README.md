@@ -10,23 +10,32 @@
 
 ## Status
 
-**Stage 1 — Discover and Frame (in progress).** The sections below are filled in as each stage completes.
+**Stage 1 — Discover and Frame (complete, awaiting tag).** The sections below are filled in as each stage completes.
 
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Initial setup | This README, `.gitignore`, `.env.example`, `CLAUDE.md` | Done |
-| Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Pending |
+| Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Done (tag pending) |
 | Stage 2 — design | [`docs/02-design.md`](docs/02-design.md) + `docs/diagrams/`, tag `stage2-complete` | Pending |
 | Build | Source code, tests, synthetic sample data | Pending |
 | Final | Tag `hackathon-final` | Pending |
 
 ## Selected problem
 
-_TBD in Stage 1._
+**Supporting documents are checked too late in onboarding.** A customer uploads documents, but nobody checks them until a reviewer opens the case, often days later. Only then are problems found: an unreadable, wrong, out-of-date or mismatched document. The customer then gets a "further action required" request and has to resubmit. This causes rework for staff, delay for the customer, and a higher chance the customer abandons the application.
+
+**Our response (detailed in Stage 2):** check documents at upload. AI *reads* the document and extracts key details. Deterministic rules *decide* whether it is acceptable. Unclear cases go to a *human reviewer*. The AI never approves or rejects a customer.
+
+- **Sector:** sector-neutral (squad decision); fictional organisation serving individual customers.
+- **Decided by:** the whole squad.
+- Full framing, evidence and assumptions: [`docs/01-problem-framing.md`](docs/01-problem-framing.md).
 
 ## Parked candidate problems
 
-_TBD in Stage 1 — each with why it was parked and what we would do next._
+| Problem | What it is | Why we parked it | Next step |
+|---|---|---|---|
+| **Reviewer prioritisation** | Every application gets the same full manual review in arrival order, so simple cases wait behind complex ones. | AI-influenced prioritisation risks bias against customers with uncommon names or non-standard documents. AI summaries could sway reviewers, so AI would decide in practice. The benefit cannot be shown without real queue data. | Measure the real case mix; pilot AI summaries without letting AI affect routing; monitor outcomes for bias. |
+| **Unclear further-action messages** | Customers get vague messages ("please submit valid documentation") and do not know what to fix. | The AI role is thin, since good templates cover most of it. There is little to build or test, and the value needs real users to prove. Partly absorbed into our selected problem, whose instant feedback is a clear, specific message. | Test message clarity with real customers; extend clear messaging to non-document outcomes. |
 
 ## Solution summary
 
