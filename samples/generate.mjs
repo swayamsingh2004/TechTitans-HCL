@@ -161,3 +161,8 @@ for (const [fileName, lines] of Object.entries(documents)) {
   writeFileSync(join(outDir, fileName), buildPdf([BANNER, "", ...lines]));
   console.log(`wrote samples/${fileName}`);
 }
+
+// A valid PDF page with no text at all, standing in for a scan without a text layer (NT-08).
+// Not an extraction sample, so it is not in expected.json.
+writeFileSync(join(outDir, "11-no-text.pdf"), buildPdf([]));
+console.log("wrote samples/11-no-text.pdf");
