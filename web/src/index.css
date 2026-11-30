@@ -104,3 +104,189 @@ body {
   color: #6b7280;
   padding: 16px;
 }
+
+/* ---------- Shared view styles (steps 4–5) ---------- */
+.card {
+  background: #ffffff;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.card h2 {
+  margin-top: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 480px;
+}
+
+.form label,
+.review-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+input,
+textarea,
+button {
+  font: inherit;
+}
+
+input:not([type='file']),
+textarea {
+  padding: 8px;
+  border: 1px solid #b8bfca;
+  border-radius: 6px;
+  width: 100%;
+}
+
+button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #1f4e8c;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #a11d1d;
+  background: #fdecec;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+/* Two columns on wide screens, one on phones. */
+.slots,
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.slot {
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.slot h3 {
+  margin-top: 0;
+}
+
+.upload {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.result {
+  padding: 8px;
+  border-radius: 6px;
+  margin: 8px 0 0;
+}
+
+.result ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.result--pass {
+  background: #e6f4ea;
+  color: #1e6b34;
+  border-left: 4px solid #2e8b4a;
+}
+
+.result--fix {
+  background: #fff4e0;
+  color: #7a4a00;
+  border-left: 4px solid #e69500;
+}
+
+.result--review {
+  background: #e8eef8;
+  color: #1f3d6b;
+  border-left: 4px solid #1f4e8c;
+}
+
+.status strong {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Reviewer view (step 5) ---------- */
+.queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.queue {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue__item {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #b8bfca;
+  overflow-wrap: anywhere;
+}
+
+.queue__item[aria-pressed='true'] {
+  border-color: #1f4e8c;
+  background: #e8eef8;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.fields dt {
+  font-weight: 600;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.secondary {
+  background: #ffffff;
+  color: #1f4e8c;
+  border: 1px solid #1f4e8c;
+}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { API_MODE, type Role } from './api/client'
+import { CustomerView } from './components/CustomerView'
+import { ReviewerView } from './components/ReviewerView'
 import { RoleSwitch } from './components/RoleSwitch'
 
 function App() {
@@ -18,15 +20,9 @@ function App() {
       <main className="app-main">
         {/* Placeholders — replaced by CustomerView (step 4) and ReviewerView (step 5). */}
         {role === 'customer' ? (
-          <section aria-label="Customer view">
-            <h2>Your application</h2>
-            <p>Customer view coming in step 4.</p>
-          </section>
+          <CustomerView />
         ) : (
-          <section aria-label="Reviewer view">
-            <h2>Review queue</h2>
-            <p>Reviewer view coming in step 5.</p>
-          </section>
+          <ReviewerView />
         )}
       </main>
 
