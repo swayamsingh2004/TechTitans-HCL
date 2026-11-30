@@ -96,9 +96,9 @@ Never commit `.env`.
 ```bash
 cd web
 npm install
-npm run dev
+VITE_API_MODE=live npm run dev   # without this flag the UI shows simulated data
 ```
-Open `http://localhost:5173`. The UI's dev proxy forwards `/api/...` to the API.
+Open `http://localhost:5173`. If the header shows a "Mock API (simulated)" badge, the UI is not using the real API. The UI's dev proxy forwards `/api/...` to the API.
 
 **3. Try it:** upload the synthetic PDFs in [`samples/`](samples/). The expected result for each one is listed in `samples/expected.json`.
 
