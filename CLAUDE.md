@@ -37,7 +37,9 @@ helper functions, error message wording, test structure), and you say what you c
 
 ## 3. Engineering rules
 
-- Stack: <FILL IN TOMORROW, e.g. Node.js + Express + TypeScript + zod + vitest + MongoDB/Postgres>
+- Stack (squad decision): React + Vite + TypeScript (UI), Node.js + Express + TypeScript (API),
+  zod (validation), SQLite (data store), Vitest + Supertest (tests), Grok via xAI API (LLM).
+  Documents in the demo are simple synthetic PDFs.
 - Validate ALL external input with zod at the boundary — HTTP bodies AND LLM output.
   LLM output is untrusted input.
 - Business/eligibility rules are **pure, deterministic functions** (no I/O, no hidden
