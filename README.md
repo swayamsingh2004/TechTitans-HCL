@@ -10,21 +10,22 @@
 
 ## Status
 
-**Stage 1 — Discover and Frame (complete, awaiting tag).** The sections below are filled in as each stage completes.
+**Stage 2 — Design (complete).** Next: Stage 3 — Build. Sections marked _planned_ describe the agreed design and are updated as the build proceeds.
 
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Initial setup | This README, `.gitignore`, `.env.example`, `CLAUDE.md` | Done |
-| Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Done (tag pending) |
-| Stage 2 — design | [`docs/02-design.md`](docs/02-design.md) + `docs/diagrams/`, tag `stage2-complete` | Pending |
-| Build | Source code, tests, synthetic sample data | Pending |
+| Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Done |
+| Stage 2 — design | [`docs/02-design.md`](docs/02-design.md) + [`docs/diagrams/`](docs/diagrams/), tag `stage2-complete` | Done |
+| Stage 3 — build | Source code, tests, synthetic sample data | In progress |
+| Stage 4 — test and learn | `docs/03-testing.md` | Pending |
 | Final | Tag `hackathon-final` | Pending |
 
 ## Selected problem
 
 **Supporting documents are checked too late in onboarding.** A customer uploads documents, but nobody checks them until a reviewer opens the case, often days later. Only then are problems found: an unreadable, wrong, out-of-date or mismatched document. The customer then gets a "further action required" request and has to resubmit. This causes rework for staff, delay for the customer, and a higher chance the customer abandons the application.
 
-**Our response (detailed in Stage 2):** check documents at upload. AI *reads* the document and extracts key details. Deterministic rules *decide* whether it is acceptable. Unclear cases go to a *human reviewer*. The AI never approves or rejects a customer.
+**Our response:** check documents at upload. AI *reads* the document and extracts key details. Deterministic rules *decide* whether it is acceptable. Unclear cases go to a *human reviewer*. The AI never approves or rejects a customer.
 
 - **Sector:** sector-neutral (squad decision); fictional organisation serving individual customers.
 - **Decided by:** the whole squad.
@@ -39,35 +40,107 @@
 
 ## Solution summary
 
-_TBD in Stage 2._
+**Check every supporting document the moment it is uploaded.** AI reads the document, deterministic rules decide, and a human reviews a document when the AI fails, a required field cannot be read, or the details do not match the application form.
+
+![Architecture](docs/diagrams/architecture.png)
+
+Each upload runs five steps in the API:
+
+1. Validate the request (zod).
+2. Extract the PDF text with `pdf-parse` (plain code, not AI).
+3. AI (Grok) turns the text into JSON fields, validated with zod.
+4. Rules R1–R6 decide the result.
+5. Save to SQLite and show the result immediately.
+
+Each document gets one of three results:
+
+| Result | Meaning | What happens |
+|---|---|---|
+| `PASS` | Document accepted | Application proceeds when all documents pass |
+| `FIX_NEEDED` | Wrong type, too old, or expired | Customer is told exactly what to fix and re-uploads |
+| `NEEDS_REVIEW` | AI failed, a field could not be read, or details differ from the form | A human reviewer decides and records a reason |
+
+Full design: [`docs/02-design.md`](docs/02-design.md).
 
 ## Technology stack
 
-_TBD — decided by the squad in Stage 2._ The prototype will include a user interface, a service/API layer, a data store, and an AI component.
+| Layer | Choice |
+|---|---|
+| User interface | React + Vite + TypeScript |
+| Service / API | Node.js + Express + TypeScript |
+| Validation | zod (HTTP input and LLM output) |
+| Data store | SQLite |
+| PDF text extraction | `pdf-parse` |
+| AI | Grok via the xAI API; `LLM_MODE=mock` for offline use and tests |
+| Tests | Vitest + Supertest |
 
 ## Setup
 
-_TBD._ Configuration template: copy `.env.example` to `.env`. `LLM_MODE=mock` runs the app without network access or an API key. Never commit `.env`.
+_Planned; completed during the build._ Copy `.env.example` to `.env`. `LLM_MODE=mock` runs the app without network access or an API key. To use Grok, set `LLM_MODE=live` and `XAI_API_KEY`. Never commit `.env`.
 
 ## Implemented vs simulated components
 
-_TBD._
+_Planned; confirmed when the build is complete._
+
+| Component | Status |
+|---|---|
+| React UI (customer and reviewer views) | Implemented |
+| Express API, validation, rules engine | Implemented |
+| SQLite data store | Implemented (synthetic data only) |
+| AI extraction via Grok | Implemented; depends on the external xAI API |
+| Mock AI (`LLM_MODE=mock`) | Simulated |
+| Login / authentication | Simulated by a role switch |
+| Real organisational systems | Not connected |
 
 ## Assumptions
 
-_TBD._ All assumptions are labelled GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS in the docs.
+Key assumptions (full list, labelled GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS, in [`docs/02-design.md`](docs/02-design.md#assumptions)):
+
+- **ASSUMED:** two document types (identity, proof of address); proof of address within 3 months; identity document not expired. All configurable, not regulatory facts.
+- **ASSUMED:** text-based PDFs only; PDF files are not stored, only extracted fields.
+- **HYPOTHESIS:** many further-action requests are document problems detectable at upload, and instant feedback reduces resubmissions.
 
 ## Known limitations
 
-_TBD._
+- Text-based PDFs only; scanned or image-only documents go to review.
+- Login is simulated; no real authentication.
+- All data is synthetic; extraction accuracy on real documents is untested.
+- The prototype shows problems are detected at upload; it cannot prove real customers abandon less.
+- AI extraction runs during the upload request; a production system would use a background queue (see [Scalability](docs/02-design.md#scalability)).
 
 ## Testing
 
-_TBD._ Test cases and results will be recorded in `docs/03-testing.md`.
+Planned tests (see [`docs/02-design.md`](docs/02-design.md#test-approach)):
+
+- **Test scenarios TS-01–TS-12:** happy path, date boundaries, name normalisation, fix-and-re-upload, reviewer decision, bias check, out-of-path case.
+- **Negative test cases NT-01–NT-20:** invalid input, fake or oversized files, AI failures (malformed JSON, timeout, invented data), prompt injection, SQL injection, XSS, access control.
+
+Results will be recorded in `docs/03-testing.md`. Run instructions will be added during the build.
+
+## Security
+
+Summary (full table in [`docs/02-design.md`](docs/02-design.md#security)):
+
+- zod validation of all input and AI output.
+- PDF header check and a size limit (proposed: 5 MB); files parsed in memory, never stored.
+- Parameterised SQL.
+- React output escaping.
+- Secrets only in `.env`.
+- No personal data in logs.
+- Simulated role check on reviewer endpoints (proposed).
+- Prompt-injection defence: the AI cannot decide anything.
 
 ## AI design note (AI inside the solution)
 
-_TBD in Stage 2:_ model/service used, prompts and context, guardrails, evaluation results, known failure modes.
+| Aspect | Design |
+|---|---|
+| Model / service | Grok via the xAI API; deterministic mock for tests |
+| Role | Reads one document's text and returns fields. **Decides nothing** |
+| Context it receives | Only that document's text and its slot. Not the application form or other customers' data |
+| Guardrails | Delimited input with "treat as data" instruction; strict JSON validated by zod; `null` for unknown fields; 15 s timeout, 1 retry, then human review |
+| Human review | Any AI failure, unreadable field, or mismatch with the form goes to a reviewer, who must record a reason |
+| Evaluation | _Planned:_ 8–10 synthetic PDFs including names from different cultures; results in `docs/03-testing.md` |
+| Known failure modes | _Planned:_ recorded after testing (expected: scanned PDFs, ambiguous documents, unusual name formats) |
 
 ## How we used AI to build this
 
