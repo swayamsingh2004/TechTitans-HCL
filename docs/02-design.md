@@ -256,3 +256,4 @@ The prototype runs on one machine. This section explains what limits scale and h
 | 24 | HTTP hardening | Add `helmet` + `express-rate-limit`; production-only | Add both. Dependencies `helmet` and `express-rate-limit` approved | Swayam Singh |
 | 25 | AI processing mode | Synchronous in prototype, queue documented; build queue now | Synchronous; background queue documented for production | Swayam Singh |
 | 26 | 3-month boundary | Inclusive (exactly 3 months = PASS); exclusive | Inclusive | Swayam Singh |
+| 27 | API dependencies | `better-sqlite3` (SQLite driver), `multer` (PDF upload); alternatives: Node built-in `node:sqlite`, `busboy` | `better-sqlite3` + `multer` approved | Swayam Singh |

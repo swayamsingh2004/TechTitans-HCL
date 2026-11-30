@@ -16,3 +16,7 @@ coverage/
 
 # Logs
 *.log
+
+# Local SQLite database (synthetic data, never committed)
+server/data/
+*.db
