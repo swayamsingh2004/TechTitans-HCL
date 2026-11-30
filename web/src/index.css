@@ -1,0 +1,106 @@
+/* Global base styles. Layout and responsive rules are added in step 6. */
+:root {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #f6f7f9;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* ---------- Header + role switch (step 3) ---------- */
+.app-header {
+  display: flex;
+  flex-wrap: wrap; /* stacks on narrow screens instead of overflowing */
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #dde1e6;
+}
+
+.app-header__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.badge--mock {
+  background: #eef0f3;
+  color: #4a5160;
+  border: 1px dashed #8a93a3;
+}
+
+.role-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-switch__label {
+  font-size: 0.85rem;
+  color: #4a5160;
+}
+
+.role-switch__buttons {
+  display: flex;
+  border: 1px solid #b8bfca;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.role-switch__button {
+  font: inherit;
+  padding: 6px 14px;
+  border: 0;
+  background: #ffffff;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+
+.role-switch__button + .role-switch__button {
+  border-left: 1px solid #b8bfca;
+}
+
+.role-switch__button[aria-pressed='true'] {
+  background: #1f4e8c;
+  color: #ffffff;
+}
+
+.role-switch__button:focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -4px;
+}
+
+.app-main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.app-footer {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+  padding: 16px;
+}
