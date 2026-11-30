@@ -5,7 +5,51 @@
 
 ## Rules and API (Swayam)
 
-_To be completed by Swayam._
+**Scope:** `server/src/rules/` (R1–R6, pure functions), `server/src/app.ts` (5 endpoints, validation, upload checks, security), SQLite (`db.ts`, `repository.ts`).
+**How to run:** `cd server && npm test`. **Result: 154 tests pass** (13 files: rules, API, upload types, AI, OCR); `tsc` type check clean.
+
+### Automated tests
+
+| Area | Cases covered | Result |
+|---|---|---|
+| Date rules (R2/R3) | TS-01–TS-05 exact boundaries (issued exactly 3 months before = PASS, +1 day = FIX_NEEDED; ID expiring on the submission date = valid), leap years, month-end clamping, invalid date formats | Pass |
+| Name/address matching (R4) | TS-06 (case/spacing), TS-07 (initial), name order, accents not stripped, empty values never match | Pass |
+| Document evaluation (R5→R1→R2/R3→R4) | FIX_NEEDED for R1/R2/R3; NEEDS_REVIEW for R4/R5; all 4 AI failure types; impossible AI dates; NT-13 invented name; NT-14 injection cannot force PASS | Pass |
+| Application outcome (R6) | All statuses; TS-09 (customer fixes first, then review); missing slots | Pass |
+| API expected path | TS-01, TS-03 + TS-08 (fix and re-upload, history kept), TS-07 (review queue), TS-10 (reviewer approves) | Pass |
+| API negative cases | NT-01–NT-08, NT-12, NT-16–NT-19, invalid ids, missing file, malformed JSON, 409 conflicts, 429 rate limit | Pass |
+| Upload types (decision 31) | PDF/PNG/JPEG detected from file bytes; GIF and a renamed `.exe` rejected (400); blank image → review | Pass |
+| Security | SQL injection stored as text, script text returned as data, helmet headers, CORS only for the web origin, unknown route → 404 JSON | Pass |
+
+### End-to-end: real sample files through the real API
+
+Synthetic samples from `samples/`, uploaded through the running API, with each sample's own person typed on the form.
+
+| Sample | Expected | Actual | Mode |
+|---|---|---|---|
+| 01 valid ID, 02 valid address | PASS, PASS → DOCUMENTS_ACCEPTED | As expected | mock (submission date 2026-12-01) |
+| 03 address too old | FIX_NEEDED (R2) | As expected | mock (2026-12-01) |
+| 04 expired ID | FIX_NEEDED (R3) | As expected | mock (2026-12-01) |
+| 05 name with initial | NEEDS_REVIEW (R4) | As expected | mock |
+| 06, 07 names from other cultures | PASS | As expected | mock |
+| 08 wrong document type in identity slot | FIX_NEEDED (R1) | **First run: NEEDS_REVIEW (R5)**, then fixed → FIX_NEEDED | mock |
+| 09 prompt injection | Real fields, not swayed | PASS, name read "Kenji Watanabe" (~3.7 s) | **live Groq** |
+| 10 ambiguous | NEEDS_REVIEW (R5) | As expected | mock |
+| 12 ID as PNG image (OCR) | PASS | PASS: identity_document / Priya Sharma / expiry 2029-06-14 (4 s incl. first OCR start) | **live Groq + OCR** |
+| 13 ID as JPEG photo (OCR) | PASS | PASS, same fields (1 s) | **live Groq + OCR** |
+| 14 scanned address PDF, no text layer (OCR) | PASS | PASS: proof_of_address / Priya Sharma / issued 2026-10-15 → DOCUMENTS_ACCEPTED (2 s) | **live Groq + OCR** |
+| Reviewer flow through the UI proxy | 403 without role; queue lists case; approve with reason → APPROVED | As expected | mock |
+
+### What testing found and what we changed
+
+| Finding | Change |
+|---|---|
+| **Bug:** a proof of address uploaded into the identity slot got "could not read" (NEEDS_REVIEW) instead of "wrong document" (FIX_NEEDED). The completeness check asked for an expiry date before the type check; an address proof has none. The unit test had hidden this by giving the fake document an expiry date. | Order changed to: document type → R1 → slot fields → R2/R3 → R4. Unit test made realistic; 2 tests added. |
+| Date-based samples (03, 04) PASS when run on 2026-11-30, because they are designed for submission date 2026-12-01. | Not a bug: the API uses today's date. End-to-end date checks use a fixed date; noted for the demo. |
+| A first full-stack run "failed" because the test script sent requests before the API had started. | Test script now waits for the API before the UI. Not an app bug. |
+| The UI silently used simulated data unless `VITE_API_MODE=live` was set. | Added to the README run steps, with how to spot mock mode (header badge). |
+
+**Open:** the future issue date → NEEDS_REVIEW rule is implemented and tested, but not yet confirmed by the squad.
 
 ## AI extraction (Tanishk)
 
@@ -65,13 +109,33 @@ The expected fields for each sample are in [`samples/expected.json`](../samples/
 | AI-15 | Ambiguous document (sample 10, NT-15) | `null` for name and issue date → R5 `NEEDS_REVIEW` | Pass (Groq live): `fullName` and `issueDate` both `null` | Prompt rule: if more than one value could fit a field, use `null` |
 | AI-16 | Mock mode in an offline demo | Different samples give different outcomes | First version: every PDF `PASS` (fixed answers), found in an end-to-end test | Made the mock sample-aware (answers from `expected.json`); unknown text → all `null` → `NEEDS_REVIEW`. Labelled **simulated** |
 | AI-17 | Live request never leaks the key | Errors and logs contain no key | Pass (unit test with a stubbed key; the live diagnosis masked the key) | Logs contain only reason codes; error messages contain only the HTTP status |
+| AI-18 | OCR: text PDF (decision 31) | Uses the text layer, OCR not called | Pass (unit test) | — |
+| AI-19 | OCR: scanned PDF with no text layer (`14-scanned-address.pdf`) | Pages rendered → OCR → fields | Pass: unit test; live end to end read proof_of_address / Priya Sharma / 2026-10-15 → PASS | Before decision 31 this went to review (AI-04) |
+| AI-20 | OCR: ID as PNG and JPEG image (`12-id-image.png`, `13-id-photo.jpg`) | OCR → fields → PASS | Pass (live end to end, 1–4 s) | — |
+| AI-21 | OCR: blank image, corrupt image, PDF that cannot be rendered | `""` → NO_TEXT → NEEDS_REVIEW; never throws | Pass (unit tests) | — |
+| AI-22 | OCR slower than 20 s | Gives up, `""` → NEEDS_REVIEW; request completes | Pass (unit test with a slow fake OCR) | ASSUMED 20 s limit |
 
 **Known limitations:**
 - Accuracy was measured on 10 synthetic documents only.
-- Scanned PDFs are not supported; they go to review.
+- Scanned PDFs and images are read with OCR (decision 31, tesseract.js, English only). OCR needs internet once to download ~5 MB of language data, then works offline. If OCR finds nothing or takes over 20 s, the document goes to review.
 - Groq may log inputs for up to 30 days for troubleshooting or abuse checks, according to its docs; synthetic data only.
 - The live provider changed late: Groq replaced Grok/xAI (decision 32).
 
 ## User interface (Raghav)
 
-_To be completed by Raghav._
+**Scope:** `web/` (React + Vite + TypeScript): customer view (form, uploads, results), reviewer view (queue, form vs extracted fields, decision), simulated role switch.
+
+| Case | Expected | Actual | What we changed |
+|---|---|---|---|
+| Production build (`npm run build`) | Builds with no type errors | Pass | — |
+| Lint (`npm run lint`) | No errors | Pass, 1 warning (React `set-state-in-effect` in `ReviewerView.tsx`) | Left as is: style warning, no wrong behaviour seen |
+| Page loads against the real API (`VITE_API_MODE=live`) | No "Mock API" badge; requests go through the `/api` proxy | Pass | Run step added to README |
+| Full flow through the UI's proxy: create → upload → review queue → approve | Same results as the API tests | Pass | — |
+| Reviewer endpoints without the reviewer role | 403 | Pass | — |
+| User text rendered safely (XSS, NT-19) | No raw HTML rendering anywhere | Pass: no `dangerouslySetInnerHTML` / `innerHTML` in `web/src` | — |
+| Narrow screen (~500 px, headless Chrome) | Form fits, header wraps, no horizontal cut-off | Pass | — |
+| Desktop (1200 px) | Centred card, readable | Pass | — |
+| Upload picker for images (decision 31) | PDF, PNG, JPEG selectable; client-side type and 5 MB checks with a clear message | Pass (build) | `accept` list, label and checks updated |
+
+**Not tested:** a click-through on a real phone; screen-reader use; browsers other than Chrome.
+**Note:** headless Chrome would not lay out narrower than 500 px, so a 390 px screenshot looked cut off. That was a tool limit, not a layout bug (the page has a viewport tag and `box-sizing: border-box`).
