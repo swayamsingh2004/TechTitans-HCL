@@ -72,17 +72,36 @@ helper functions, error message wording, test structure), and you say what you c
 - To get work into `main`: open a pull request (`gh pr create --base main` if `gh` is
   available, otherwise tell me to open it on GitHub). **Humans review and merge PRs.**
 - Never: force-push, rewrite pushed history, delete branches, touch other members' branches,
-  or create/move the `hackathon-final` tag. The squad does the final tag manually.
+  or create/move the `stage1-complete`, `stage2-complete` or `hackathon-final` tags.
+  The squad creates tags manually and sends the commit link to the organisers.
+- The brief forbids rewriting or deleting history after submission — no `--force`, no amending
+  pushed commits.
 - Ask before pushing if the push includes anything beyond what we just discussed.
 
-## 6. Docs (commit these as we go)
+## 6. Docs and checkpoints (paths and contents are set by the organisers' brief)
 
-- `README.md` — problem, approach, how to run, limitations
-- `docs/01-problem.md` — shortlist, chosen problem, why others were parked
-- `docs/02-design.md` — architecture, assumptions (GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS),
-  AI role (role / data it sees / how verified / where a human reviews), and a
-  **Decision log**: decision, options considered, chosen, decided by (human name)
-- `docs/03-testing.md` — case, expected, actual, what we changed
+Team: **TechTitans** — Swayam Singh (`swayamsingh2004`), Raghav Chauhan (`raghav-lab`),
+Tanishk Goyal (`Goyaltanishk-git`).
+
+- `README.md` — must cover: team name and members; selected problem; parked candidate problems
+  (why parked, next steps); solution summary; technology stack; setup instructions;
+  implemented vs simulated components; assumptions; known limitations; test instructions;
+  and an **AI design note** (model/service, prompts and context, guardrails, evaluation
+  results, known failure modes) plus how we used AI to build (what we delegated, what we
+  checked, what we would not delegate).
+- `docs/01-problem-framing.md` — up to 3 candidate problems (who, why it matters, evidence,
+  assumptions/unknowns), selected problem + rationale + success outcome, parked problems +
+  next steps. Squad tags commit `stage1-complete`.
+- `docs/02-design.md` — design/journey/architecture, technology choices, assumptions
+  (GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS), AI design (role / data and context it receives /
+  guardrails / human-in-the-loop points), test approach, and a **Decision log**: decision,
+  options considered, chosen, decided by (human name). Diagrams exported as images or PDF in
+  `docs/diagrams/`. Squad tags commit `stage2-complete`.
+- `docs/03-testing.md` — case, expected, actual, what we changed. Must include an
+  out-of-path case and AI tests: incorrect/unsafe output, ambiguous input, prompt injection.
+
+The prototype must have all four parts: **UI, service/API layer, data store, AI component**.
+Mock/in-memory store and mock/local model are allowed but must be labelled as simulated.
 
 When I make a decision, add it to the decision log with my name.
 
