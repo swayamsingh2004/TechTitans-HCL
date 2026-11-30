@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { createApp } from "./app.js";
-import { stubExtractFields, stubPdfToText } from "./aiStub.js";
+import { extractFields } from "./ai/extract.js";
+import { pdfToText } from "./ai/pdfText.js";
 import { openDatabase } from "./db.js";
 
 const port = Number(process.env.PORT ?? 3001);
@@ -8,15 +9,15 @@ const port = Number(process.env.PORT ?? 3001);
 mkdirSync("data", { recursive: true });
 const db = openDatabase(process.env.DB_PATH ?? "data/onboarding.db");
 
-// TODO when Tanishk's module is merged: replace both stubs with the real functions from ./ai/.
+// AI module (Tanishk): LLM_MODE=live calls Grok; anything else uses the offline mock.
 const app = createApp({
   db,
-  pdfToText: stubPdfToText,
-  extractFields: stubExtractFields,
+  pdfToText,
+  extractFields,
   now: () => new Date(),
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
 });
 
 app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
+  console.log(`API listening on http://localhost:${port} (LLM_MODE=${process.env.LLM_MODE ?? "mock"})`);
 });

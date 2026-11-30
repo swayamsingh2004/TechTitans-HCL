@@ -67,15 +67,22 @@ export function evaluateDocument(
   }
   const f = extraction.fields;
 
-  // R5 first, so later rules never run on missing or malformed values.
-  const incomplete = checkCompleteness(slot, f, submissionDate);
-  if (incomplete) return incomplete;
+  // R5 (basic): we need at least the document type to know what we're looking at.
+  if (f.documentType === null) {
+    return needsReview("R5", "We could not read this document reliably. A team member will check it.");
+  }
 
-  // R1: right kind of document for this slot? If not, nothing else about it matters.
+  // R1: right kind of document for this slot? Checked BEFORE the slot-specific fields,
+  // because a wrong document naturally lacks them (an address proof has no expiry date)
+  // and the customer should be told the real problem: wrong document.
   if (f.documentType !== EXPECTED_TYPE[slot]) {
     const wanted = slot === "identity" ? "an identity document" : "a proof of address";
     return fixNeeded("R1", `This doesn't look like ${wanted}. Please upload the correct document.`);
   }
+
+  // R5 (full): the fields this slot needs, present and well-formed, before any rule uses them.
+  const incomplete = checkCompleteness(slot, f, submissionDate);
+  if (incomplete) return incomplete;
 
   // R2 / R3: in date? The customer can fix these by uploading a newer document.
   if (slot === "address" && !isIssuedWithinMonths(f.issueDate!, submissionDate, ADDRESS_MAX_AGE_MONTHS)) {

@@ -76,7 +76,37 @@ Full design: [`docs/02-design.md`](docs/02-design.md).
 
 ## Setup
 
-_Planned; completed during the build._ Copy `.env.example` to `.env`. `LLM_MODE=mock` runs the app without network access or an API key. To use Grok, set `LLM_MODE=live` and `XAI_API_KEY`. Never commit `.env`.
+Requires Node.js 22 or newer.
+
+**1. API** (terminal 1):
+```bash
+cd server
+npm install
+LLM_MODE=mock npm run dev        # offline: simulated AI, no key needed
+```
+The API runs on `http://localhost:3001`, and its SQLite file is `server/data/onboarding.db`.
+
+To use the real AI (Grok), copy `.env.example` to `.env` in the repo root and set `XAI_API_KEY` and `LLM_MODE=live`. Then start the API with:
+```bash
+npx tsx --env-file=../.env src/index.ts
+```
+Never commit `.env`.
+
+**2. Web UI** (terminal 2):
+```bash
+cd web
+npm install
+npm run dev
+```
+Open `http://localhost:5173`. The UI's dev proxy forwards `/api/...` to the API.
+
+**3. Try it:** upload the synthetic PDFs in [`samples/`](samples/). The expected result for each one is listed in `samples/expected.json`.
+
+**Run the tests:**
+```bash
+cd server
+npm test
+```
 
 ## Implemented vs simulated components
 
