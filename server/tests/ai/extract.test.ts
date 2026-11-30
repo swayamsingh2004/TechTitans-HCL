@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pdfToText } from "../../src/ai/pdfText.js";
 import type { Prompt } from "../../src/ai/prompt.js";
 import {
   callXai,
@@ -193,14 +195,37 @@ describe("createExtractFields: empty text", () => {
   });
 });
 
-describe("extractFields (mode selection)", () => {
-  it("uses the offline mock unless LLM_MODE is exactly 'live'", async () => {
+describe("extractFields in mock mode (simulated, sample-aware)", () => {
+  beforeEach(() => {
     vi.stubEnv("LLM_MODE", "mock");
+  });
+
+  it("never calls the network unless LLM_MODE is exactly 'live'", async () => {
+    vi.stubEnv("LLM_MODE", "Live"); // a typo must not switch to live
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    const result = await extractFields(TEXT, "identity");
-    expect(result.ok && result.fields.documentType).toBe("identity_document");
+    await extractFields(TEXT, "identity");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns every sample's expected fields from samples/expected.json", async () => {
+    const expected = JSON.parse(readFileSync(new URL("../../../samples/expected.json", import.meta.url), "utf8"));
+    for (const s of expected.samples) {
+      const text = await pdfToText(readFileSync(new URL(`../../../samples/${s.file}`, import.meta.url)));
+      expect(await extractFields(text, s.slot), s.file).toEqual({ ok: true, fields: s.expected });
+    }
+  });
+
+  it("returns all-null fields (so R5 sends it to review) for a document it does not recognise", async () => {
+    expect(await extractFields("Some unknown letter", "address")).toEqual({
+      ok: true,
+      fields: { documentType: null, fullName: null, address: null, issueDate: null, expiryDate: null },
+    });
+  });
+
+  it("does not recognise an identity card with a different card number", async () => {
+    const result = await extractFields("NATIONAL IDENTITY CARD\nCard number: VRD-0000-0000", "identity");
+    expect(result.ok && result.fields.documentType).toBeNull();
   });
 });
 

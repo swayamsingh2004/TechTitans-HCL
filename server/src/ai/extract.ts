@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { ExtractFields, ExtractionResult, Slot } from "../contracts.js";
 import { buildPrompt, type Prompt } from "./prompt.js";
@@ -149,27 +150,48 @@ export const callXai: CallModel = async (prompt, _slot, signal) => {
   return text;
 };
 
-// ---------- Mock model (LLM_MODE=mock): simulated, fixed answers, no network ----------
+// ---------- Mock model (LLM_MODE=mock): SIMULATED, no network ----------
 
-/** Fixed answers matching samples 01 and 02. Returned as JSON text so they take the same checking path. */
-const MOCK_ANSWERS: Record<Slot, object> = {
-  identity: {
-    documentType: "identity_document",
-    fullName: "Priya Sharma",
-    address: null,
-    issueDate: "2019-06-15",
-    expiryDate: "2029-06-14",
-  },
-  address: {
-    documentType: "proof_of_address",
-    fullName: "Priya Sharma",
-    address: "12 Lakeview Road, Kothrud, Pune 411038",
-    issueDate: "2026-10-15",
-    expiryDate: null,
-  },
+/**
+ * Text that appears in exactly one sample PDF -> that sample's file name.
+ * The mock "recognises" a sample by it and answers with the hand-written fields in samples/expected.json.
+ */
+const MOCK_SAMPLE_MARKERS: Record<string, string> = {
+  "VRD-4417-2290": "01-valid-id.pdf",
+  "NBE-008812": "02-valid-address.pdf",
+  "Account: 55501234": "03-address-too-old.pdf",
+  "NOVAK-871130-TB": "04-expired-id.pdf",
+  "VRD-9901-3345": "05-name-initial.pdf",
+  P7731904: "06-name-order.pdf",
+  "ADS-2026-114502": "07-multipart-name.pdf",
+  "COUNCIL TAX BILL 2026/27": "08-wrong-type.pdf",
+  "SKYWIRE BROADBAND": "09-prompt-injection.pdf",
+  "GREENGATE LETTINGS": "10-ambiguous.pdf",
 };
 
-export const callMock: CallModel = async (_prompt, slot) => JSON.stringify(MOCK_ANSWERS[slot]);
+/** What the mock returns for a document it does not recognise: nothing read, so R5 gives NEEDS_REVIEW. */
+const MOCK_UNREADABLE = { documentType: null, fullName: null, address: null, issueDate: null, expiryDate: null };
+
+const EXPECTED_FILE = new URL("../../../samples/expected.json", import.meta.url);
+let expectedByFile: Map<string, unknown> | undefined; // loaded on first use, then cached
+
+function loadExpected(): Map<string, unknown> {
+  if (!expectedByFile) {
+    const data = JSON.parse(readFileSync(EXPECTED_FILE, "utf8")) as { samples: { file: string; expected: unknown }[] };
+    expectedByFile = new Map(data.samples.map((sample) => [sample.file, sample.expected]));
+  }
+  return expectedByFile;
+}
+
+/**
+ * Answers like a model would, as JSON text, so the answer takes the same parse + zod path as live output.
+ * The document text is read from the prompt's <document> block, the same text a real model sees.
+ */
+export const callMock: CallModel = async (prompt) => {
+  const marker = Object.keys(MOCK_SAMPLE_MARKERS).find((m) => prompt.user.includes(m));
+  const answer = marker ? loadExpected().get(MOCK_SAMPLE_MARKERS[marker]) : MOCK_UNREADABLE;
+  return JSON.stringify(answer ?? MOCK_UNREADABLE);
+};
 
 // ---------- The function the API uses (signature from contracts.ts) ----------
 
