@@ -257,3 +257,6 @@ The prototype runs on one machine. This section explains what limits scale and h
 | 25 | AI processing mode | Synchronous in prototype, queue documented; build queue now | Synchronous; background queue documented for production | Swayam Singh |
 | 26 | 3-month boundary | Inclusive (exactly 3 months = PASS); exclusive | Inclusive | Swayam Singh |
 | 27 | API dependencies | `better-sqlite3` (SQLite driver), `multer` (PDF upload); alternatives: Node built-in `node:sqlite`, `busboy` | `better-sqlite3` + `multer` approved | Swayam Singh |
+| 28 | UI → API connection in development | Vite dev proxy (`/api` → `:3001`); CORS on the API (`cors` dependency) | Vite dev proxy; frontend calls stay relative (`/api/...`); no backend change | Raghav Chauhan |
+| 29 | Runtime validation of API responses in the UI | Trust our own API (TypeScript types only); add `zod` to `web/` | Trust our own API; the server validates all input. No new UI dependency | Raghav Chauhan |
+| 30 | UI data source until the API is ready | Mock client switched by one flag (`VITE_API_MODE`); wait for the API | Mock by default; `VITE_API_MODE=live` uses the real API. Mock is labelled as simulated | Raghav Chauhan |
