@@ -17,6 +17,7 @@
 | Tests | Vitest (unit) + Supertest (API) | Fast and TypeScript-native |
 | AI component | Grok via the xAI API, with `LLM_MODE=mock` | Squad choice. Mock mode lets the app and tests run without network or an API key |
 | Documents (demo) | Simple synthetic PDFs | Realistic enough for a demo while keeping extraction reliable |
+| PDF text extraction | `pdf-parse` (in the API) | Plain code turns PDF into text, so we control exactly what the AI sees. Text-based PDFs only |
 
 ## Architecture
 
@@ -57,3 +58,4 @@ _TBD_
 | 5 | Tech stack | A: TypeScript (React + Express); B: Python FastAPI + React; C: Next.js full-stack | A — TypeScript, React + Express, zod, SQLite, Vitest | Whole squad |
 | 6 | LLM provider | Claude; OpenAI; Grok; local model | Grok (xAI API) | Whole squad |
 | 7 | Document format in demo | Simple PDFs / text; images (needs vision model) | Simple synthetic PDFs | Whole squad |
+| 8 | PDF text extraction | 1: backend extracts text with a library, Grok reads text only; 2: send whole PDF to Grok; 3: plain `.txt` files, no PDF | 1 — `pdf-parse` in the API extracts text; only that text (delimited) is sent to Grok. Dependency `pdf-parse` approved. Limitation: text-based PDFs only, no scans | Swayam Singh |
