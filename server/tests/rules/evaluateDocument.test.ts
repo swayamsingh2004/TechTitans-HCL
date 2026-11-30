@@ -62,10 +62,24 @@ describe("evaluateDocument — customer can fix (FIX_NEEDED)", () => {
     expect(r.reasons[0].rule).toBe("R3");
   });
 
-  it("NT-09: proof of address uploaded in the identity slot -> R1", () => {
-    const r = evaluateDocument("identity", ok({ ...validAddress, expiryDate: "2029-01-01" }), FORM, SUBMITTED);
+  it("NT-09: proof of address uploaded in the identity slot -> R1 (even though it has no expiry date)", () => {
+    // Realistic: an address proof has no expiry date. R1 must win over the identity-slot
+    // completeness check, so the customer hears "wrong document", not "could not read".
+    const r = evaluateDocument("identity", ok(validAddress), FORM, SUBMITTED);
     expect(r.result).toBe("FIX_NEEDED");
     expect(r.reasons[0].rule).toBe("R1");
+  });
+
+  it("identity document uploaded in the address slot -> R1", () => {
+    const r = evaluateDocument("address", ok(validId), FORM, SUBMITTED);
+    expect(r.result).toBe("FIX_NEEDED");
+    expect(r.reasons[0].rule).toBe("R1");
+  });
+
+  it("no document type at all -> R5 (cannot tell what it is)", () => {
+    const r = evaluateDocument("identity", ok({ ...validId, documentType: null }), FORM, SUBMITTED);
+    expect(r.result).toBe("NEEDS_REVIEW");
+    expect(r.reasons[0].rule).toBe("R5");
   });
 
   it("document type 'other' -> R1", () => {
