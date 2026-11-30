@@ -59,6 +59,19 @@ export type ExtractionFailure =
 /** Signature the AI module must export (implemented in server/src/ai/). */
 export type ExtractFields = (documentText: string, slot: Slot) => Promise<ExtractionResult>;
 
+// ---------- Upload -> text (decision 31: OCR for images and scanned PDFs) ----------
+
+/** File kind, detected by the API from the file's first bytes (never from its name). */
+export type DocumentKind = "pdf" | "png" | "jpeg";
+
+/**
+ * Turns an uploaded file into plain text (implemented in server/src/ai/):
+ * - pdf: the text layer; if there is none (a scan), OCR of the page images
+ * - png / jpeg: OCR of the image
+ * Returns "" when nothing readable is found. Must never throw.
+ */
+export type DocumentToText = (file: Buffer, kind: DocumentKind) => Promise<string>;
+
 // ---------- API response shapes (mirrored in web/src/api/types.ts) ----------
 
 /** One reason a rule gave, written for the customer or reviewer to read. */

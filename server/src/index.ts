@@ -10,9 +10,11 @@ mkdirSync("data", { recursive: true });
 const db = openDatabase(process.env.DB_PATH ?? "data/onboarding.db");
 
 // AI module (Tanishk): LLM_MODE=live calls Grok; anything else uses the offline mock.
+// TEMPORARY until Tanishk's OCR (decision 31) is merged: PDFs use the text layer,
+// images return "" -> NEEDS_REVIEW. Replace with his documentToText.
 const app = createApp({
   db,
-  pdfToText,
+  documentToText: async (file, kind) => (kind === "pdf" ? pdfToText(file) : ""),
   extractFields,
   now: () => new Date(),
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
