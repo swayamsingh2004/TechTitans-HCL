@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pdfToText } from "../../src/ai/pdfText.js";
 import type { Prompt } from "../../src/ai/prompt.js";
 import {
-  callXai,
+  callGroq,
   createExtractFields,
   extractFields,
-  XAI_MODEL,
-  XAI_RESPONSES_URL,
+  LLM_API_URL,
+  LLM_MODEL,
   type CallModel,
 } from "../../src/ai/extract.js";
 
@@ -229,64 +229,62 @@ describe("extractFields in mock mode (simulated, sample-aware)", () => {
   });
 });
 
-describe("callXai (live request, fetch stubbed: no network)", () => {
+describe("callGroq (live request, fetch stubbed: no network)", () => {
   const prompt: Prompt = { system: "SYSTEM", user: "<document>\nx\n</document>" };
   const signal = new AbortController().signal;
-  const okBody = {
-    status: "completed",
-    output: [{ type: "message", content: [{ type: "output_text", text: validJson }] }],
-  };
+  const okBody = { choices: [{ message: { role: "assistant", content: validJson }, finish_reason: "stop" }] };
   const jsonResponse = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-  it("posts to the Responses API with the model, strict JSON schema and store:false", async () => {
-    vi.stubEnv("XAI_API_KEY", "test-key-123");
+  it("posts to Groq Chat Completions with the model and a strict JSON schema", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key-123");
     const fetchSpy = vi.fn(async () => jsonResponse(okBody));
     vi.stubGlobal("fetch", fetchSpy);
 
-    expect(await callXai(prompt, "address", signal)).toBe(validJson);
+    expect(await callGroq(prompt, "address", signal)).toBe(validJson);
 
     const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(XAI_RESPONSES_URL);
+    expect(url).toBe(LLM_API_URL);
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer test-key-123");
     const body = JSON.parse(init.body as string);
-    expect(body.model).toBe(XAI_MODEL);
-    expect(body.store).toBe(false);
-    expect(body.text.format).toMatchObject({ type: "json_schema", strict: true });
-    expect(body.input).toEqual([
+    expect(body.model).toBe(LLM_MODEL);
+    expect(body.temperature).toBe(0);
+    expect(body.response_format).toMatchObject({ type: "json_schema", json_schema: { strict: true } });
+    expect(body.response_format.json_schema.schema.additionalProperties).toBe(false);
+    expect(body.messages).toEqual([
       { role: "system", content: "SYSTEM" },
       { role: "user", content: prompt.user },
     ]);
   });
 
   it("throws (so the wrapper returns PROVIDER_ERROR) when the key is missing, without calling the API", async () => {
-    vi.stubEnv("XAI_API_KEY", "");
+    vi.stubEnv("GROQ_API_KEY", "");
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    await expect(callXai(prompt, "address", signal)).rejects.toThrow("XAI_API_KEY is not set");
+    await expect(callGroq(prompt, "address", signal)).rejects.toThrow("GROQ_API_KEY is not set");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("an HTTP error does not leak the API key in the error message", async () => {
-    vi.stubEnv("XAI_API_KEY", "secret-key-xyz");
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: "bad key" }, 401)));
-    const error = await callXai(prompt, "address", signal).catch((e: Error) => e);
-    expect((error as Error).message).toBe("xAI API returned HTTP 401");
+    vi.stubEnv("GROQ_API_KEY", "secret-key-xyz");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { message: "Invalid API Key" } }, 401)));
+    const error = await callGroq(prompt, "address", signal).catch((e: Error) => e);
+    expect((error as Error).message).toBe("LLM API returned HTTP 401");
     expect((error as Error).message).not.toContain("secret-key-xyz");
   });
 
-  it("rejects an incomplete response or one without output_text", async () => {
-    vi.stubEnv("XAI_API_KEY", "k");
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ...okBody, status: "incomplete" })));
-    await expect(callXai(prompt, "address", signal)).rejects.toThrow("incomplete");
+  it("rejects a response with no choices or null content", async () => {
+    vi.stubEnv("GROQ_API_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ choices: [] })));
+    await expect(callGroq(prompt, "address", signal)).rejects.toThrow();
 
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ status: "completed", output: [] })));
-    await expect(callXai(prompt, "address", signal)).rejects.toThrow("no output_text");
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ choices: [{ message: { content: null } }] })));
+    await expect(callGroq(prompt, "address", signal)).rejects.toThrow("no content");
   });
 
   it("live mode end to end: an HTTP 500 twice becomes PROVIDER_ERROR, never a crash", async () => {
     vi.stubEnv("LLM_MODE", "live");
-    vi.stubEnv("XAI_API_KEY", "k");
+    vi.stubEnv("GROQ_API_KEY", "k");
     const fetchSpy = vi.fn(async () => jsonResponse({}, 500));
     vi.stubGlobal("fetch", fetchSpy);
     expect(await extractFields(TEXT, "address")).toEqual({ ok: false, reason: "PROVIDER_ERROR" });

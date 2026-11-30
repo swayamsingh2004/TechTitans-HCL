@@ -4,9 +4,10 @@ import type { ExtractFields, ExtractionResult, Slot } from "../contracts.js";
 import { buildPrompt, type Prompt } from "./prompt.js";
 import { extractedFieldsSchema } from "./schema.js";
 
-// Values checked against xAI's docs on 2026-11-30 (docs.x.ai: Responses API, models page).
-export const XAI_RESPONSES_URL = "https://api.x.ai/v1/responses";
-export const XAI_MODEL = "grok-4.20-0309-non-reasoning";
+// Provider: Groq (decision 32, replaces Grok via xAI). Checked against console.groq.com/docs on 2026-11-30:
+// OpenAI-compatible Chat Completions; this model is production and supports strict JSON Schema output.
+export const LLM_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+export const LLM_MODEL = "openai/gpt-oss-120b";
 export const TIMEOUT_MS = 15_000; // decision 20 (ASSUMED acceptable to customers)
 const MAX_ATTEMPTS = 2; // the first try + at most 1 retry
 
@@ -85,68 +86,61 @@ export function createExtractFields(options: { callModel: CallModel; timeoutMs?:
   };
 }
 
-// ---------- Live model: Grok via the xAI Responses API ----------
+// ---------- Live model: Groq Chat Completions ----------
 
-/** Wraps a JSON Schema so the value may also be null. */
-const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
-const isoDatePattern = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
+const nullableString = { type: ["string", "null"] }; // Groq's documented form for "string or null"
 
-/** Asks xAI to return exactly our shape. zod still re-checks it (e.g. real calendar dates). */
+/**
+ * Asks Groq to return exactly our shape (strict mode: every key required, no extra keys).
+ * No date `pattern`: Groq's docs do not list it as supported. zod checks the dates afterwards.
+ */
 export const OUTPUT_JSON_SCHEMA = {
   type: "object",
   properties: {
-    documentType: nullable({ type: "string", enum: ["identity_document", "proof_of_address", "other"] }),
-    fullName: nullable({ type: "string" }),
-    address: nullable({ type: "string" }),
-    issueDate: nullable(isoDatePattern),
-    expiryDate: nullable(isoDatePattern),
+    documentType: {
+      anyOf: [{ type: "string", enum: ["identity_document", "proof_of_address", "other"] }, { type: "null" }],
+    },
+    fullName: nullableString,
+    address: nullableString,
+    issueDate: nullableString,
+    expiryDate: nullableString,
   },
   required: ["documentType", "fullName", "address", "issueDate", "expiryDate"],
   additionalProperties: false,
 };
 
-/** Only the parts of the xAI response we read; other keys are allowed and ignored. */
-const xaiResponseSchema = z.object({
-  status: z.string(),
-  output: z.array(
-    z.object({
-      type: z.string(),
-      content: z.array(z.object({ type: z.string(), text: z.string().optional() })).optional(),
-    }),
-  ),
+/** Only the parts of the Groq response we read; other keys are allowed and ignored. */
+const chatResponseSchema = z.object({
+  choices: z.array(z.object({ message: z.object({ content: z.string().nullable() }) })).min(1),
 });
 
-export const callXai: CallModel = async (prompt, _slot, signal) => {
-  const apiKey = process.env.XAI_API_KEY; // read at call time; never logged or put in an error
-  if (!apiKey) throw new Error("XAI_API_KEY is not set");
+export const callGroq: CallModel = async (prompt, _slot, signal) => {
+  // The Groq API key (decision 32). Never logged or put in an error.
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("GROQ_API_KEY is not set");
 
-  const response = await fetch(XAI_RESPONSES_URL, {
+  const response = await fetch(LLM_API_URL, {
     method: "POST",
     signal,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: XAI_MODEL,
-      input: [
+      model: LLM_MODEL,
+      messages: [
         { role: "system", content: prompt.system },
         { role: "user", content: prompt.user },
       ],
       temperature: 0, // as repeatable as possible
-      store: false, // ask xAI not to keep the document (docs do not confirm the effect)
-      text: {
-        format: { type: "json_schema", name: "extracted_fields", schema: OUTPUT_JSON_SCHEMA, strict: true },
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: "extracted_fields", strict: true, schema: OUTPUT_JSON_SCHEMA },
       },
     }),
   });
-  if (!response.ok) throw new Error(`xAI API returned HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`LLM API returned HTTP ${response.status}`);
 
-  const body = xaiResponseSchema.parse(await response.json());
-  if (body.status !== "completed") throw new Error(`xAI response status: ${body.status}`);
-
-  const text = body.output
-    .filter((item) => item.type === "message")
-    .flatMap((item) => item.content ?? [])
-    .find((part) => part.type === "output_text")?.text;
-  if (text === undefined) throw new Error("xAI response had no output_text");
+  const body = chatResponseSchema.parse(await response.json());
+  const text = body.choices[0].message.content;
+  if (text === null) throw new Error("LLM response had no content");
   return text;
 };
 
@@ -197,6 +191,6 @@ export const callMock: CallModel = async (prompt) => {
 
 /** Uses the live model only when LLM_MODE=live; anything else is the safe, offline mock. */
 export const extractFields: ExtractFields = (documentText, slot) => {
-  const callModel = process.env.LLM_MODE === "live" ? callXai : callMock;
+  const callModel = process.env.LLM_MODE === "live" ? callGroq : callMock;
   return createExtractFields({ callModel })(documentText, slot);
 };
