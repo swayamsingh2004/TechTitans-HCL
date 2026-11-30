@@ -65,7 +65,7 @@ helper functions, error message wording, test structure), and you say what you c
 - Commit small and often (one logical change + its tests), with clear messages, e.g.
   `add utility bill freshness rule + boundary tests`. No "fix", "update", "wip" messages.
 - Commits use my local git identity — do not change `git config`.
-- Keep AI attribution trailers in commit messages (honest record of AI-assisted work).
+- Do not add AI co-author / attribution trailers to commit messages or PR descriptions (squad decision).
 - Before pushing: `git fetch origin` then `git rebase origin/main` (or merge if I prefer);
   resolve conflicts only with my approval — explain each conflict before touching it.
 - Push with: `git push -u origin <my-branch>`.
