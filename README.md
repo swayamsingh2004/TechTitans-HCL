@@ -10,15 +10,15 @@
 
 ## Status
 
-**Stage 2 — Design (complete).** Next: Stage 3 — Build. Sections marked _planned_ describe the agreed design and are updated as the build proceeds.
+**Stage 3 — Build (working prototype on `main`).** UI, API, data store and live AI work end to end. Testing and documentation are being finalised.
 
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Initial setup | This README, `.gitignore`, `.env.example`, `CLAUDE.md` | Done |
 | Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Done |
 | Stage 2 — design | [`docs/02-design.md`](docs/02-design.md) + [`docs/diagrams/`](docs/diagrams/), tag `stage2-complete` | Done |
-| Stage 3 — build | Source code, tests, synthetic sample data | In progress |
-| Stage 4 — test and learn | `docs/03-testing.md` | Pending |
+| Stage 3 — build | Source code, tests, synthetic sample data | Done (OCR for images in progress) |
+| Stage 4 — test and learn | [`docs/03-testing.md`](docs/03-testing.md) | In progress |
 | Final | Tag `hackathon-final` | Pending |
 
 ## Selected problem
@@ -48,7 +48,7 @@ Each upload runs five steps in the API:
 
 1. Validate the request (zod).
 2. Extract the PDF text with `pdf-parse` (plain code, not AI).
-3. AI (Grok) turns the text into JSON fields, validated with zod.
+3. AI (Groq, `openai/gpt-oss-120b`) turns the text into JSON fields, validated with zod.
 4. Rules R1–R6 decide the result.
 5. Save to SQLite and show the result immediately.
 
@@ -71,7 +71,7 @@ Full design: [`docs/02-design.md`](docs/02-design.md).
 | Validation | zod (HTTP input and LLM output) |
 | Data store | SQLite |
 | PDF text extraction | `pdf-parse` |
-| AI | Grok via the xAI API; `LLM_MODE=mock` for offline use and tests |
+| AI | Groq API, model `openai/gpt-oss-120b` (decision 32, replaced Grok/xAI); `LLM_MODE=mock` for offline use and tests |
 | Tests | Vitest + Supertest |
 
 ## Setup
@@ -86,7 +86,7 @@ LLM_MODE=mock npm run dev        # offline: simulated AI, no key needed
 ```
 The API runs on `http://localhost:3001`, and its SQLite file is `server/data/onboarding.db`.
 
-To use the real AI (Grok), copy `.env.example` to `.env` in the repo root and set `XAI_API_KEY` and `LLM_MODE=live`. Then start the API with:
+To use the real AI (Groq), copy `.env.example` to `.env` in the repo root and set `GROQ_API_KEY` and `LLM_MODE=live`. Then start the API with:
 ```bash
 npx tsx --env-file=../.env src/index.ts
 ```
@@ -110,16 +110,15 @@ npm test
 
 ## Implemented vs simulated components
 
-_Planned; confirmed when the build is complete._
-
 | Component | Status |
 |---|---|
 | React UI (customer and reviewer views) | Implemented |
 | Express API, validation, rules engine | Implemented |
 | SQLite data store | Implemented (synthetic data only) |
-| AI extraction via Grok | Implemented; depends on the external xAI API |
+| AI extraction via Groq | Implemented; depends on the external Groq API (live evaluation 50/50 fields on 10 synthetic samples) |
 | Mock AI (`LLM_MODE=mock`) | Simulated |
 | Login / authentication | Simulated by a role switch |
+| Image / scanned-PDF reading (OCR) | **In progress** (decision 31): the API accepts PNG/JPEG, but until OCR is merged images go to human review |
 | Real organisational systems | Not connected |
 
 ## Assumptions
@@ -132,7 +131,7 @@ Key assumptions (full list, labelled GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS, 
 
 ## Known limitations
 
-- Text-based PDFs only; scanned or image-only documents go to review.
+- Text-based PDFs are read automatically; images and scanned PDFs are accepted but go to human review until OCR (decision 31) is merged.
 - Login is simulated; no real authentication.
 - All data is synthetic; extraction accuracy on real documents is untested.
 - The prototype shows problems are detected at upload; it cannot prove real customers abandon less.
@@ -165,13 +164,13 @@ Summary (full table in [`docs/02-design.md`](docs/02-design.md#security)):
 
 | Aspect | Design |
 |---|---|
-| Model / service | Grok via the xAI API; deterministic mock for tests |
+| Model / service | Groq API, `openai/gpt-oss-120b`, strict JSON schema, temperature 0; deterministic mock for tests |
 | Role | Reads one document's text and returns fields. **Decides nothing** |
 | Context it receives | Only that document's text and its slot. Not the application form or other customers' data |
 | Guardrails | Delimited input with "treat as data" instruction; strict JSON validated by zod; `null` for unknown fields; 15 s timeout, 1 retry, then human review |
 | Human review | Any AI failure, unreadable field, or mismatch with the form goes to a reviewer, who must record a reason |
-| Evaluation | _Planned:_ 8–10 synthetic PDFs including names from different cultures; results in `docs/03-testing.md` |
-| Known failure modes | _Planned:_ recorded after testing (expected: scanned PDFs, ambiguous documents, unusual name formats) |
+| Evaluation | Live run: **50/50 fields correct on 10 synthetic PDFs** (incl. prompt injection, ambiguous document, names from different cultures), ~2 s per document. Details: [`docs/03-testing.md`](docs/03-testing.md). Small synthetic set — not evidence of accuracy on real documents |
+| Known failure modes | No text layer (scans) → review; ambiguous documents → `null` fields → review; provider/key errors → review (seen before decision 32); a model answer not in strict JSON → review |
 
 ## How we used AI to build this
 
