@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="980" height="560" fill="#ffffff"/>
+  <text x="490" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#0f172a">TechTitans — Document check at upload: architecture</text>
+
+  <!-- UI -->
+  <rect x="30" y="90" width="200" height="190" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+  <text x="130" y="118" text-anchor="middle" font-weight="bold" fill="#0c4a6e">React UI</text>
+  <text x="130" y="140" text-anchor="middle" font-size="12" fill="#0c4a6e">(Vite + TypeScript)</text>
+  <rect x="50" y="160" width="160" height="44" rx="6" fill="#ffffff" stroke="#0369a1"/>
+  <text x="130" y="187" text-anchor="middle" fill="#0f172a">Customer view</text>
+  <rect x="50" y="216" width="160" height="44" rx="6" fill="#ffffff" stroke="#0369a1"/>
+  <text x="130" y="243" text-anchor="middle" fill="#0f172a">Reviewer view</text>
+  <text x="130" y="300" text-anchor="middle" font-size="12" fill="#64748b">Role switch = simulated login</text>
+
+  <!-- arrows UI <-> API -->
+  <line x1="232" y1="160" x2="300" y2="160" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="266" y="150" text-anchor="middle" font-size="12" fill="#334155">form + PDF</text>
+  <line x1="300" y1="230" x2="232" y2="230" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="266" y="250" text-anchor="middle" font-size="12" fill="#334155">result</text>
+
+  <!-- API -->
+  <rect x="302" y="70" width="440" height="440" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+  <text x="522" y="98" text-anchor="middle" font-weight="bold" fill="#0f172a">Express API (Node.js + TypeScript)</text>
+
+  <rect x="332" y="115" width="380" height="48" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="522" y="137" text-anchor="middle" fill="#0f172a">1. Validate request (zod)</text>
+  <text x="522" y="154" text-anchor="middle" font-size="12" fill="#64748b">file type, size, slot, application id</text>
+
+  <line x1="522" y1="163" x2="522" y2="185" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="332" y="187" width="380" height="48" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="522" y="209" text-anchor="middle" fill="#0f172a">2. Extract PDF text (pdf-parse)</text>
+  <text x="522" y="226" text-anchor="middle" font-size="12" fill="#64748b">plain code — not AI</text>
+
+  <line x1="522" y1="235" x2="522" y2="257" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="332" y="259" width="380" height="64" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+  <text x="522" y="281" text-anchor="middle" font-weight="bold" fill="#78350f">3. AI extraction — reads only</text>
+  <text x="522" y="298" text-anchor="middle" font-size="12" fill="#78350f">delimited text → JSON fields → zod-validated</text>
+  <text x="522" y="314" text-anchor="middle" font-size="12" fill="#78350f">timeout · max 1 retry · failure → NEEDS_REVIEW</text>
+
+  <line x1="522" y1="323" x2="522" y2="345" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="332" y="347" width="380" height="64" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+  <text x="522" y="369" text-anchor="middle" font-weight="bold" fill="#14532d">4. Rules engine — decides (pure functions)</text>
+  <text x="522" y="386" text-anchor="middle" font-size="12" fill="#14532d">R5 complete → R1 type → R2/R3 dates → R4 match</text>
+  <text x="522" y="402" text-anchor="middle" font-size="12" fill="#14532d">PASS · FIX_NEEDED · NEEDS_REVIEW</text>
+
+  <line x1="522" y1="411" x2="522" y2="433" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="332" y="435" width="380" height="48" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="522" y="457" text-anchor="middle" fill="#0f172a">5. Save fields + results, respond</text>
+  <text x="522" y="474" text-anchor="middle" font-size="12" fill="#64748b">no PDF file stored</text>
+
+  <!-- Grok -->
+  <rect x="790" y="250" width="170" height="82" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="875" y="278" text-anchor="middle" font-weight="bold" fill="#78350f">Grok (xAI API)</text>
+  <text x="875" y="298" text-anchor="middle" font-size="12" fill="#78350f">LLM_MODE=live</text>
+  <text x="875" y="316" text-anchor="middle" font-size="12" fill="#78350f">or mock (LLM_MODE=mock)</text>
+  <line x1="714" y1="280" x2="788" y2="280" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="788" y1="302" x2="714" y2="302" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="751" y="272" text-anchor="middle" font-size="11" fill="#334155">text</text>
+  <text x="751" y="318" text-anchor="middle" font-size="11" fill="#334155">JSON</text>
+
+  <!-- SQLite -->
+  <rect x="790" y="410" width="170" height="96" rx="10" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+  <text x="875" y="436" text-anchor="middle" font-weight="bold" fill="#4c1d95">SQLite</text>
+  <text x="875" y="456" text-anchor="middle" font-size="12" fill="#4c1d95">applications</text>
+  <text x="875" y="473" text-anchor="middle" font-size="12" fill="#4c1d95">documents</text>
+  <text x="875" y="490" text-anchor="middle" font-size="12" fill="#4c1d95">review_decisions</text>
+  <line x1="714" y1="459" x2="788" y2="459" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Legend -->
+  <rect x="30" y="360" width="240" height="150" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="44" y="384" font-weight="bold" fill="#0f172a">Who does what</text>
+  <rect x="44" y="398" width="16" height="16" fill="#fef3c7" stroke="#b45309"/>
+  <text x="68" y="411" font-size="12" fill="#0f172a">AI reads (never decides)</text>
+  <rect x="44" y="424" width="16" height="16" fill="#dcfce7" stroke="#15803d"/>
+  <text x="68" y="437" font-size="12" fill="#0f172a">Rules decide (deterministic)</text>
+  <rect x="44" y="450" width="16" height="16" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="68" y="463" font-size="12" fill="#0f172a">Human reviews NEEDS_REVIEW</text>
+  <line x1="44" y1="486" x2="60" y2="486" stroke="#b45309" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="68" y="490" font-size="12" fill="#0f172a">External service</text>
+</svg>
