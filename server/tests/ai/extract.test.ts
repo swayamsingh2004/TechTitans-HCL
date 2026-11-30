@@ -237,7 +237,7 @@ describe("callGroq (live request, fetch stubbed: no network)", () => {
     new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
   it("posts to Groq Chat Completions with the model and a strict JSON schema", async () => {
-    vi.stubEnv("XAI_API_KEY", "test-key-123");
+    vi.stubEnv("GROQ_API_KEY", "test-key-123");
     const fetchSpy = vi.fn(async () => jsonResponse(okBody));
     vi.stubGlobal("fetch", fetchSpy);
 
@@ -258,15 +258,15 @@ describe("callGroq (live request, fetch stubbed: no network)", () => {
   });
 
   it("throws (so the wrapper returns PROVIDER_ERROR) when the key is missing, without calling the API", async () => {
-    vi.stubEnv("XAI_API_KEY", "");
+    vi.stubEnv("GROQ_API_KEY", "");
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
-    await expect(callGroq(prompt, "address", signal)).rejects.toThrow("XAI_API_KEY is not set");
+    await expect(callGroq(prompt, "address", signal)).rejects.toThrow("GROQ_API_KEY is not set");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("an HTTP error does not leak the API key in the error message", async () => {
-    vi.stubEnv("XAI_API_KEY", "secret-key-xyz");
+    vi.stubEnv("GROQ_API_KEY", "secret-key-xyz");
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ error: { message: "Invalid API Key" } }, 401)));
     const error = await callGroq(prompt, "address", signal).catch((e: Error) => e);
     expect((error as Error).message).toBe("LLM API returned HTTP 401");
@@ -274,7 +274,7 @@ describe("callGroq (live request, fetch stubbed: no network)", () => {
   });
 
   it("rejects a response with no choices or null content", async () => {
-    vi.stubEnv("XAI_API_KEY", "k");
+    vi.stubEnv("GROQ_API_KEY", "k");
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ choices: [] })));
     await expect(callGroq(prompt, "address", signal)).rejects.toThrow();
 
@@ -284,7 +284,7 @@ describe("callGroq (live request, fetch stubbed: no network)", () => {
 
   it("live mode end to end: an HTTP 500 twice becomes PROVIDER_ERROR, never a crash", async () => {
     vi.stubEnv("LLM_MODE", "live");
-    vi.stubEnv("XAI_API_KEY", "k");
+    vi.stubEnv("GROQ_API_KEY", "k");
     const fetchSpy = vi.fn(async () => jsonResponse({}, 500));
     vi.stubGlobal("fetch", fetchSpy);
     expect(await extractFields(TEXT, "address")).toEqual({ ok: false, reason: "PROVIDER_ERROR" });

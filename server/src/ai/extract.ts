@@ -4,7 +4,7 @@ import type { ExtractFields, ExtractionResult, Slot } from "../contracts.js";
 import { buildPrompt, type Prompt } from "./prompt.js";
 import { extractedFieldsSchema } from "./schema.js";
 
-// Provider: Groq (decision 31, replaces Grok via xAI). Checked against console.groq.com/docs on 2026-11-30:
+// Provider: Groq (decision 32, replaces Grok via xAI). Checked against console.groq.com/docs on 2026-11-30:
 // OpenAI-compatible Chat Completions; this model is production and supports strict JSON Schema output.
 export const LLM_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 export const LLM_MODEL = "openai/gpt-oss-120b";
@@ -115,9 +115,9 @@ const chatResponseSchema = z.object({
 });
 
 export const callGroq: CallModel = async (prompt, _slot, signal) => {
-  // Holds the Groq key; the variable keeps its original name (decision 31). Never logged or put in an error.
-  const apiKey = process.env.XAI_API_KEY;
-  if (!apiKey) throw new Error("XAI_API_KEY is not set");
+  // The Groq API key (decision 32). Never logged or put in an error.
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("GROQ_API_KEY is not set");
 
   const response = await fetch(LLM_API_URL, {
     method: "POST",
