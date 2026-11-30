@@ -63,7 +63,23 @@ helper functions, error message wording, test structure), and you say what you c
 ## 5. Git workflow
 
 - Remote: `origin` = https://github.com/swayamsingh2004/TechTitans-Hackathon.git
-- **Never commit directly to `main`.** Work on my feature branch: `feature/swayam`.
+- **Never commit directly to `main`.** Each member works only on their own branch and in their
+  own area. At the start of a session the human says who they are; if they have not, ask.
+
+  | Member | Branch | Owns (may edit) |
+  |---|---|---|
+  | Swayam Singh | `feature/swayam` | `server/` except `server/src/ai/`; `server/src/contracts.ts` |
+  | Tanishk Goyal | `feature/tanishk` | `server/src/ai/`, `samples/` |
+  | Raghav Chauhan | `feature/raghav` | `web/` |
+
+  Do not edit another member's area unless the human explicitly asks. Shared files (`README.md`,
+  `CLAUDE.md`, `docs/`) — pull first, add only your own rows/sections.
+- **Contracts:** `server/src/contracts.ts` is the single source of truth for the AI → rules
+  interface and the API response shapes. Build against it; propose changes to its owner instead
+  of editing it. `web/src/api/types.ts` mirrors the API shapes and must be kept in sync.
+- Before the first commit, check `git config user.name` / `user.email` show the human's own
+  identity (the brief requires each member to commit from their own GitHub account). If not, stop
+  and tell them — do not change it yourself.
 - Commit small and often (one logical change + its tests), with clear messages, e.g.
   `add utility bill freshness rule + boundary tests`. No "fix", "update", "wip" messages.
 - Commits use my local git identity — do not change `git config`.

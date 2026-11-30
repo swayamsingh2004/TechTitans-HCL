@@ -197,16 +197,16 @@ Security is built in at each layer. The table says what the **prototype implemen
 | Area | Prototype (implemented) | Production (would add) |
 |---|---|---|
 | **Input validation** | zod on every request body and parameter; invalid → `400` | Same |
-| **File upload** | PDF only: checks the `%PDF-` header bytes, not just the extension. Size limit (PROPOSED: 5 MB). Parsed in memory, never saved to disk | Malware scanning; isolated parsing service |
+| **File upload** | PDF only: checks the `%PDF-` header bytes, not just the extension. Size limit 5 MB. Parsed in memory, never saved to disk | Malware scanning; isolated parsing service |
 | **AI output** | Treated as untrusted input: zod schema, `null` for unknowns, rules re-check everything | Monitoring of AI failure and mismatch rates |
 | **Prompt injection** | Document text in delimiters, "treat as data" instruction; AI cannot decide, so injection cannot approve | Same + automated injection test suite |
 | **Data sent to AI** | Only one document's text — no form, no other customers; synthetic data only | Data-processing agreement with the provider; PII redaction where possible |
-| **Access control** | Simulated: a role header (PROPOSED: `X-Role: reviewer`) checked by middleware; customer role gets `403` on reviewer endpoints | Real authentication (OAuth 2.0 / OpenID Connect) and role-based access |
+| **Access control** | Simulated: an `X-Role: reviewer` header checked by middleware; customer role gets `403` on reviewer endpoints | Real authentication (OAuth 2.0 / OpenID Connect) and role-based access |
 | **SQL injection** | Parameterised queries only, never string-built SQL | Same |
 | **XSS** | React escapes output by default; no raw HTML rendering | Content Security Policy |
 | **Secrets** | API key only in `.env` (git-ignored); `.env.example` has placeholders; key never logged | Secrets manager; key rotation |
 | **Errors and logs** | Generic error messages to clients (no stack traces); no document text or personal data in logs | Centralised, access-controlled logging |
-| **HTTP hardening** | (PROPOSED) security headers and rate limiting on upload endpoints | Same + WAF |
+| **HTTP hardening** | Security headers (`helmet`) and rate limiting on upload endpoints (`express-rate-limit`) | Same + WAF |
 | **Privacy** | PDF files not stored; only extracted fields; synthetic data only | Retention limits and deletion on request |
 | **Audit** | Every reviewer decision stored with name, reason and time | Tamper-evident audit log |
 
@@ -251,3 +251,8 @@ The prototype runs on one machine. This section explains what limits scale and h
 | 19 | AI design | AI reads only, rules decide, human reviews; AI also decides validity | AI reads only. Sees one document's text, not the form. Zod-validated JSON, delimiters, NEEDS_REVIEW fallback | Whole squad |
 | 20 | AI timeout | 10 s; 15 s; 30 s | 15 s, at most 1 retry (ASSUMED) | Whole squad |
 | 21 | Bias evaluation | Include synthetic names from different cultures in evaluation set; skip | Include | Whole squad |
+| 22 | Max upload size | 2 MB; 5 MB; 10 MB | 5 MB (`413` above it) | Swayam Singh |
+| 23 | Reviewer access in prototype | Simulated `X-Role` header checked by middleware; no check (stated limitation) | `X-Role` header middleware; customer gets `403` on reviewer endpoints | Swayam Singh |
+| 24 | HTTP hardening | Add `helmet` + `express-rate-limit`; production-only | Add both. Dependencies `helmet` and `express-rate-limit` approved | Swayam Singh |
+| 25 | AI processing mode | Synchronous in prototype, queue documented; build queue now | Synchronous; background queue documented for production | Swayam Singh |
+| 26 | 3-month boundary | Inclusive (exactly 3 months = PASS); exclusive | Inclusive | Swayam Singh |
