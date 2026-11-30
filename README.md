@@ -122,12 +122,13 @@ Results will be recorded in `docs/03-testing.md`. Run instructions will be added
 Summary (full table in [`docs/02-design.md`](docs/02-design.md#security)):
 
 - zod validation of all input and AI output.
-- PDF header check and a size limit (proposed: 5 MB); files parsed in memory, never stored.
+- PDF header check and a 5 MB size limit; files parsed in memory, never stored.
 - Parameterised SQL.
 - React output escaping.
 - Secrets only in `.env`.
 - No personal data in logs.
-- Simulated role check on reviewer endpoints (proposed).
+- Security headers (`helmet`) and rate limiting on uploads.
+- Simulated role check (`X-Role` header) on reviewer endpoints.
 - Prompt-injection defence: the AI cannot decide anything.
 
 ## AI design note (AI inside the solution)
