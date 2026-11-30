@@ -10,15 +10,15 @@
 
 ## Status
 
-**Stage 3 — Build (working prototype on `main`).** UI, API, data store and live AI work end to end. Testing and documentation are being finalised.
+**Stages 3 and 4 — Build, test and learn (complete).** UI, API, data store, OCR and live AI work end to end. 154 automated tests pass; results are in [`docs/03-testing.md`](docs/03-testing.md).
 
 | Checkpoint | Evidence | Status |
 |---|---|---|
 | Initial setup | This README, `.gitignore`, `.env.example`, `CLAUDE.md` | Done |
 | Stage 1 — problem framing | [`docs/01-problem-framing.md`](docs/01-problem-framing.md), tag `stage1-complete` | Done |
 | Stage 2 — design | [`docs/02-design.md`](docs/02-design.md) + [`docs/diagrams/`](docs/diagrams/), tag `stage2-complete` | Done |
-| Stage 3 — build | Source code, tests, synthetic sample data | Done (OCR for images in progress) |
-| Stage 4 — test and learn | [`docs/03-testing.md`](docs/03-testing.md) | In progress |
+| Stage 3 — build | Source code, tests, synthetic sample data | Done |
+| Stage 4 — test and learn | [`docs/03-testing.md`](docs/03-testing.md) | Done |
 | Final | Tag `hackathon-final` | Pending |
 
 ## Selected problem
@@ -47,7 +47,7 @@
 Each upload runs five steps in the API:
 
 1. Validate the request (zod).
-2. Extract the PDF text with `pdf-parse` (plain code, not AI).
+2. Get the text (plain code, not AI): the PDF's text layer with `pdf-parse`, or **OCR** with `tesseract.js` for PNG/JPEG images and scanned PDFs (decision 31).
 3. AI (Groq, `openai/gpt-oss-120b`) turns the text into JSON fields, validated with zod.
 4. Rules R1–R6 decide the result.
 5. Save to SQLite and show the result immediately.
@@ -70,7 +70,7 @@ Full design: [`docs/02-design.md`](docs/02-design.md).
 | Service / API | Node.js + Express + TypeScript |
 | Validation | zod (HTTP input and LLM output) |
 | Data store | SQLite |
-| PDF text extraction | `pdf-parse` |
+| Text extraction | `pdf-parse` (PDF text layer), `tesseract.js` (OCR for images and scanned PDFs, English) |
 | AI | Groq API, model `openai/gpt-oss-120b` (decision 32, replaced Grok/xAI); `LLM_MODE=mock` for offline use and tests |
 | Tests | Vitest + Supertest |
 
@@ -100,7 +100,7 @@ VITE_API_MODE=live npm run dev   # without this flag the UI shows simulated data
 ```
 Open `http://localhost:5173`. If the header shows a "Mock API (simulated)" badge, the UI is not using the real API. The UI's dev proxy forwards `/api/...` to the API.
 
-**3. Try it:** upload the synthetic PDFs in [`samples/`](samples/). The expected result for each one is listed in `samples/expected.json`.
+**3. Try it:** upload the synthetic PDFs in [`samples/`](samples/). The expected result for each one is listed in `samples/expected.json`. For OCR, try `12-id-image.png`, `13-id-photo.jpg` and `14-scanned-address.pdf` (all Priya Sharma, `12 Lakeview Road, Kothrud, Pune 411038`); they are generated from samples 01 and 02 by `node samples/make-image-samples.mjs`.
 
 **Run the tests:**
 ```bash
@@ -118,7 +118,7 @@ npm test
 | AI extraction via Groq | Implemented; depends on the external Groq API (live evaluation 50/50 fields on 10 synthetic samples) |
 | Mock AI (`LLM_MODE=mock`) | Simulated |
 | Login / authentication | Simulated by a role switch |
-| Image / scanned-PDF reading (OCR) | **In progress** (decision 31): the API accepts PNG/JPEG, but until OCR is merged images go to human review |
+| Image / scanned-PDF reading (OCR) | Implemented (decision 31): PDF, PNG, JPEG; type checked from the file's bytes |
 | Real organisational systems | Not connected |
 
 ## Assumptions
@@ -131,7 +131,9 @@ Key assumptions (full list, labelled GIVEN / RESEARCHED / ASSUMED / HYPOTHESIS, 
 
 ## Known limitations
 
-- Text-based PDFs are read automatically; images and scanned PDFs are accepted but go to human review until OCR (decision 31) is merged.
+- OCR is English only and was tested on clean synthetic images; blurry or angled photos may read badly (they go to review if fields are missing or don't match).
+- OCR needs internet the first time (it downloads ~5 MB of English language data into `server/data/ocr-cache/`), then works offline.
+- Live AI is a third-party service (Groq); synthetic data only is sent. If it fails, documents go to review.
 - Login is simulated; no real authentication.
 - All data is synthetic; extraction accuracy on real documents is untested.
 - The prototype shows problems are detected at upload; it cannot prove real customers abandon less.

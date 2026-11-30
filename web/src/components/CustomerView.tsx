@@ -3,6 +3,10 @@ import { api } from '../api/client'
 import { ApiRequestError } from '../api/errors'
 import type { ApplicationView, DocumentView, Slot } from '../api/types'
 
+// Decision 31: images and scanned PDFs are read with OCR. Decision 22: 5 MB limit.
+const ACCEPTED_TYPES = ['application/pdf', 'image/png', 'image/jpeg']
+const MAX_BYTES = 5 * 1024 * 1024
+
 const SLOTS: { slot: Slot; label: string }[] = [
   { slot: 'identity', label: 'Identity document' },
   { slot: 'address', label: 'Proof of address' },
@@ -64,9 +68,13 @@ export function CustomerView() {
   async function handleUpload(slot: Slot, file: File | undefined) {
     if (!application || !file) return
     setError('')
-    // Quick client-side check for a friendlier message; the API checks the real PDF bytes.
-    if (file.type !== 'application/pdf') {
-      setError('Only PDF files are accepted.')
+    // Quick client-side check for a friendlier message; the API checks the real file bytes.
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      setError('Only PDF, PNG or JPEG files are accepted.')
+      return
+    }
+    if (file.size > MAX_BYTES) {
+      setError('File is too large (maximum 5 MB).')
       return
     }
     setBusy(slot)
@@ -120,10 +128,10 @@ export function CustomerView() {
             <div key={slot} className="slot">
               <h3>{label}</h3>
               <label className="upload">
-                {doc ? 'Upload a new PDF' : 'Upload PDF'}
+                {doc ? 'Upload a new file' : 'Upload file'} <small>(PDF, PNG or JPEG, max 5 MB)</small>
                 <input
                   type="file"
-                  accept="application/pdf,.pdf"
+                  accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
                   disabled={busy !== null || application.status === 'APPROVED'}
                   onChange={(e) => {
                     void handleUpload(slot, e.target.files?.[0])
