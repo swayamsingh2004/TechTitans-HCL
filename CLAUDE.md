@@ -60,8 +60,8 @@ helper functions, error message wording, test structure), and you say what you c
 
 ## 5. Git workflow
 
-- Remote: `origin` = https://github.com/swayamsingh2004/TechTitans-HCL.git
-- **Never commit directly to `main`.** Work on my feature branch: `<FILL IN, e.g. feat/rules-engine>`.
+- Remote: `origin` = https://github.com/swayamsingh2004/TechTitans-Hackathon.git
+- **Never commit directly to `main`.** Work on my feature branch: `feature/swayam`.
 - Commit small and often (one logical change + its tests), with clear messages, e.g.
   `add utility bill freshness rule + boundary tests`. No "fix", "update", "wip" messages.
 - Commits use my local git identity — do not change `git config`.
