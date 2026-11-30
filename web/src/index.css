@@ -224,3 +224,69 @@ button:disabled {
 .status strong {
   overflow-wrap: anywhere;
 }
+
+/* ---------- Reviewer view (step 5) ---------- */
+.queue-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.queue {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.queue__item {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #b8bfca;
+  overflow-wrap: anywhere;
+}
+
+.queue__item[aria-pressed='true'] {
+  border-color: #1f4e8c;
+  background: #e8eef8;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.fields dt {
+  font-weight: 600;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.secondary {
+  background: #ffffff;
+  color: #1f4e8c;
+  border: 1px solid #1f4e8c;
+}
