@@ -33,7 +33,22 @@ _TBD_
 
 ## Business rules (deterministic)
 
-_TBD_ — document types in scope, recency limits, name/address match rules, confidence threshold.
+The rules are plain, pure functions: no AI, no I/O, and the submission date is passed in as a parameter. **The AI never applies these rules. It only supplies the extracted fields they check.** All thresholds are **ASSUMED**, since the brief gives none. They are configurable, not regulatory facts.
+
+**Per-document result:** `PASS` · `FIX_NEEDED` (the customer can fix it themselves) · `NEEDS_REVIEW` (a human decides).
+
+| # | Rule | Check | Result if it fails |
+|---|---|---|---|
+| R1 | Document type | Exactly two types in scope: one **identity document** and one **proof-of-address document**. The uploaded document must be the type requested for that slot | `FIX_NEEDED` — "wrong document type" |
+| R2 | Proof-of-address recency | Issue date is within the last **3 months** of the submission date | `FIX_NEEDED` — "too old, upload one issued in the last 3 months" |
+| R3 | Identity document expiry | Expiry date is **on or after** the submission date | `FIX_NEEDED` — "document has expired" |
+| R4 | Name / address match | Compared with the application form **after normalisation** (case, extra spaces, punctuation). An exact match passes; **any** difference fails | `NEEDS_REVIEW` — differences can be legitimate (e.g. a name change, initials), so a human decides |
+| R5 | Extraction completeness | Every required field is present and well-formed (e.g. a valid date). **No AI self-reported confidence score is used** | `NEEDS_REVIEW` — "could not read reliably" |
+| R6 | Application outcome | All documents `PASS` → **documents accepted, application proceeds**. Any `FIX_NEEDED` → the customer is told immediately what to fix. Any `NEEDS_REVIEW` → the application goes to the reviewer queue | — |
+
+**Rule order per document:** R5 (can we trust the fields?), then R1 (right type?), then R2/R3 (in date?), then R4 (matches the form?). A document whose fields are incomplete is never checked against the date rules on guessed values.
+
+_Open point (to decide in design):_ if one document is `FIX_NEEDED` and another is `NEEDS_REVIEW`, which comes first? Proposed: ask the customer to fix theirs first, then review.
 
 ## AI design
 
@@ -59,3 +74,9 @@ _TBD_
 | 6 | LLM provider | Claude; OpenAI; Grok; local model | Grok (xAI API) | Whole squad |
 | 7 | Document format in demo | Simple PDFs / text; images (needs vision model) | Simple synthetic PDFs | Whole squad |
 | 8 | PDF text extraction | 1: backend extracts text with a library, Grok reads text only; 2: send whole PDF to Grok; 3: plain `.txt` files, no PDF | 1 — `pdf-parse` in the API extracts text; only that text (delimited) is sent to Grok. Dependency `pdf-parse` approved. Limitation: text-based PDFs only, no scans | Swayam Singh |
+| 9 | R1 Document types in scope | Two types (ID + proof of address); one type only | Two types | Whole squad |
+| 10 | R2 Proof-of-address recency | 3 months; 6 months | 3 months (ASSUMED, configurable) | Whole squad |
+| 11 | R3 ID expiry | Not expired on submission date; grace period | Not expired on submission date | Whole squad |
+| 12 | R4 Name/address mismatch | Normalised exact match, else NEEDS_REVIEW; fuzzy match; any difference FIX_NEEDED | Normalised exact match, else NEEDS_REVIEW | Whole squad |
+| 13 | R5 "Could not read" signal | Field completeness/validity; LLM self-reported confidence cutoff | Field completeness/validity (self-reported confidence rejected as unreliable) | Whole squad |
+| 14 | R6 Application outcome | Auto-proceed when all PASS, else fix/review; every case to a human | Auto-proceed when all PASS; FIX_NEEDED to customer; NEEDS_REVIEW to reviewer | Whole squad |
